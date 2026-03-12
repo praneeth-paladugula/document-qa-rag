@@ -1,0 +1,6 @@
+.llmvenv/
+.env
+storage/
+__pycache__/
+*.pyc
+*.pdf
