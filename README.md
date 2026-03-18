@@ -9,6 +9,7 @@ A small Retrieval-Augmented Generation chatbot that answers questions from your 
 - Creates embeddings with OpenAI, Gemini, or Ollama
 - Stores vectors in a persistent Chroma database
 - Retrieves relevant chunks and injects them into a QA prompt
+- Shows metadata-aware citations with file name, page number, and chunk id
 - Runs as an interactive CLI chatbot
 
 ## Project Structure

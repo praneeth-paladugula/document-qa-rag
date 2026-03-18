@@ -32,6 +32,13 @@ def ask_question(question: str) -> None:
     print_answer(chain.invoke({"input": question}))
 
 
+def format_source_label(metadata: dict) -> str:
+    file_name = metadata.get("file_name") or Path(metadata.get("source", "unknown")).name
+    page_label = metadata.get("page_label", "n/a")
+    chunk_id = metadata.get("chunk_id", "unknown")
+    return f"{file_name} | page {page_label} | chunk {chunk_id}"
+
+
 def print_answer(result: dict) -> None:
     print("\nAnswer:\n")
     print(result["answer"].strip())
@@ -41,10 +48,10 @@ def print_answer(result: dict) -> None:
         print("\nSources:")
         seen = set()
         for doc in context:
-            source = doc.metadata.get("source", "unknown")
-            if source not in seen:
-                seen.add(source)
-                print(f"- {source}")
+            source_label = format_source_label(doc.metadata)
+            if source_label not in seen:
+                seen.add(source_label)
+                print(f"- {source_label}")
 
 
 def interactive_chat() -> None:

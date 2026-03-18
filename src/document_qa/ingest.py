@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+from collections import defaultdict
 from pathlib import Path
 
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -42,7 +43,13 @@ def load_documents(source_dir: Path) -> list[Document]:
             loader = PyPDFLoader(str(path))
         else:
             loader = TextLoader(str(path), encoding="utf-8")
-        documents.extend(loader.load())
+        loaded_documents = loader.load()
+        for document in loaded_documents:
+            page = document.metadata.get("page")
+            page_number = page + 1 if isinstance(page, int) else None
+            document.metadata["file_name"] = path.name
+            document.metadata["page_number"] = page_number
+        documents.extend(loaded_documents)
     return documents
 
 
@@ -51,7 +58,27 @@ def split_documents(documents: list[Document], config: AppConfig) -> list[Docume
         chunk_size=config.chunk_size,
         chunk_overlap=config.chunk_overlap,
     )
-    return splitter.split_documents(documents)
+    chunks = splitter.split_documents(documents)
+    chunk_counters: dict[tuple[str, int | None], int] = defaultdict(int)
+
+    for chunk in chunks:
+        source = chunk.metadata.get("source", "unknown")
+        file_name = chunk.metadata.get("file_name") or Path(source).name
+        page_number = chunk.metadata.get("page_number")
+        counter_key = (str(source), page_number)
+        chunk_counters[counter_key] += 1
+        chunk_index = chunk_counters[counter_key]
+
+        page_label = str(page_number) if page_number is not None else "n/a"
+        chunk_id = f"{Path(file_name).stem}-p{page_label}-c{chunk_index:03d}"
+
+        chunk.metadata["file_name"] = file_name
+        chunk.metadata["page_number"] = page_number
+        chunk.metadata["page_label"] = page_label
+        chunk.metadata["chunk_index"] = chunk_index
+        chunk.metadata["chunk_id"] = chunk_id
+
+    return chunks
 
 
 def get_embeddings(config: AppConfig):
